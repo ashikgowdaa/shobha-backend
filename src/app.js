@@ -23,12 +23,12 @@ app.use("/api/", visitorRouter);
 
 
 
-// const buildPath = path.join(__dirname, "../frontend/dist");
-// app.use(express.static(buildPath));
+const buildPath = path.join(__dirname, "../frontend/dist");
+app.use(express.static(buildPath));
 
-// app.get(/^\/(?!api|assets|.*\..*$).*/, (req, res) => {
-//   res.sendFile(path.join(buildPath, "index.html"));
-// });
+app.get(/^\/(?!api|assets|.*\..*$).*/, (req, res) => {
+  res.sendFile(path.join(buildPath, "index.html"));
+});
 
 app.use((err, req, res, next) => {
   console.error(err.stack);

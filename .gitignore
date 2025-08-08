@@ -16,7 +16,6 @@ yarn-error.log*
 Thumbs.db
 
 # Build output
-dist/
 build/
 
 # IDE configs
@@ -26,4 +25,3 @@ build/
 # Optional: if you're using a front-end inside a folder like 'client'
 client/node_modules/
 client/.env
-client/dist/
