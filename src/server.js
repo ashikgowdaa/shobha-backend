@@ -4,14 +4,15 @@ import { connectDB } from "./db/index.js";
 
 dotenv.config();
 
-const PORT = process.env.PORT || 8000;
+const PORT = process.env.PORT || 8005;
 
 connectDB()
   .then(() => {
-    app.listen(PORT, () => {
-      console.log(`SERVER IS LISTENING IN PORT ${process.env.PORT}`);
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`SERVER IS LISTENING ON http://0.0.0.0:${PORT}`);
     });
   })
   .catch((err) => {
     console.log("MONGODB CONNECTION ERROR in index.js ", err);
   });
+
