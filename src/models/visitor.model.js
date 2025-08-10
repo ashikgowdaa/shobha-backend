@@ -50,6 +50,15 @@ const visitor = new Schema({
         type: String,
         required: [true, "Sub Department is required"],
     },
+    purposeOfVisitOther: {
+        type: String,
+    },
+    departmentOther: {
+        type: String,
+    },
+    visitorTypeOther: {
+        type: String,
+    },
     checkInTime: {
         type: Date,
         required: [true, "Check-in Time is required"],
@@ -58,8 +67,8 @@ const visitor = new Schema({
         type: Date,
         required: [true, "Check-out Time is required"],
     },
-    
+
 },
-{ timestamps: true })
+    { timestamps: true })
 
 export const Visitor = mongoose.model("visitor", visitor)

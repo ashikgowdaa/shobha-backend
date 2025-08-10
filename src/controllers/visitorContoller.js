@@ -69,6 +69,9 @@ export const createVisitor = asyncHandler(async (req, res) => {
     subDepartment,
     checkInTime,
     checkOutTime,
+    purposeOfVisitOther,
+    departmentOther,
+    visitorTypeOther,
   } = req.body;
 
   //   // Validation for required fields (optional if handled by Mongoose)
@@ -101,6 +104,9 @@ export const createVisitor = asyncHandler(async (req, res) => {
     subDepartment,
     checkInTime,
     checkOutTime,
+    purposeOfVisitOther,
+    departmentOther,
+    visitorTypeOther,
   });
 
   res.status(201).json({
@@ -112,12 +118,21 @@ export const createVisitor = asyncHandler(async (req, res) => {
 export const visitorReport = asyncHandler(async (req, res) => {
   const page = parseInt(req.query.page) || 1;
   const pageSize = parseInt(req.query.pageSize) || 5;
+  const { fromDate, toDate } = req.query;
 
   const skip = (page - 1) * pageSize;
 
-  const totalVisitors = await Visitor.countDocuments();
+  // Build the filter
+  let filter = {};
+  if (fromDate && toDate) {
+    filter.createdAt = {
+      $gte: new Date(fromDate), // start of range
+      $lte: new Date(toDate + "T23:59:59.999Z") // end of range inclusive
+    };
+  }
 
-  const visitors = await Visitor.find()
+  const totalVisitors = await Visitor.countDocuments(filter);
+  const visitors = await Visitor.find(filter)
     .sort({ createdAt: -1 })
     .skip(skip)
     .limit(pageSize);
@@ -131,6 +146,7 @@ export const visitorReport = asyncHandler(async (req, res) => {
     totalPages: Math.ceil(totalVisitors / pageSize),
   });
 });
+
 
 export const visitorPendingReport = asyncHandler(async (req, res) => {
   const page = parseInt(req.query.page) || 1;
@@ -184,6 +200,9 @@ export const updateVisitor = asyncHandler(async (req, res) => {
     status,
     department,
     subDepartment,
+    purposeOfVisitOther,
+    departmentOther,
+    visitorTypeOther,
   } = req.body;
 
   const updatedVisitor = await Visitor.findByIdAndUpdate(
@@ -196,6 +215,9 @@ export const updateVisitor = asyncHandler(async (req, res) => {
       status,
       department,
       subDepartment,
+      purposeOfVisitOther,
+      departmentOther,
+      visitorTypeOther,
     },
     { new: true }
   );
