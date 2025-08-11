@@ -3,7 +3,7 @@ import mongoose, { Schema } from "mongoose";
 const visitor = new Schema({
     visitorName: {
         type: String,
-        required: [true, "Visitor Name is required"],
+        // required: [true, "Visitor Name is required"],
     },
     phoneNumber: {
         type: String,
@@ -23,20 +23,20 @@ const visitor = new Schema({
     },
     visitorType: {
         type: String,
-        required: [true, "Visitor Type is required"],
+        // required: [true, "Visitor Type is required"],
     },
     visitorAddressOrCompany: {
         type: String,
-        required: [true, "Visitor Address/Company Name is required"],
+        // required: [true, "Visitor Address/Company Name is required"],
     },
     purposeOfVisit: {
         type: String,
         // enum: ["Meeting", "Interview", "Delivery", "Others"],
-        required: [true, "Purpose of Visit is required"],
+        // required: [true, "Purpose of Visit is required"],
     },
     whomToMeet: {
         type: String,
-        required: [true, "Employee/Whom to Meet is required"],
+        // required: [true, "Employee/Whom to Meet is required"],
     },
     status: {
         type: String,
@@ -44,11 +44,11 @@ const visitor = new Schema({
     },
     department: {
         type: String,
-        required: [true, "Department is required"],
+        // required: [true, "Department is required"],
     },
     subDepartment: {
         type: String,
-        required: [true, "Sub Department is required"],
+        // required: [true, "Sub Department is required"],
     },
     purposeOfVisitOther: {
         type: String,
@@ -65,7 +65,7 @@ const visitor = new Schema({
     },
     checkOutTime: {
         type: Date,
-        required: [true, "Check-out Time is required"],
+        // required: [true, "Check-out Time is required"],
     },
 
 },
