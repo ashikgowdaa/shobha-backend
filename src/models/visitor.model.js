@@ -46,6 +46,10 @@ const visitor = new Schema({
         type: String,
         // required: [true, "Department is required"],
     },
+    badgeNumber: {
+        type: String,
+        // required: [true, "Department is required"],
+    },
     subDepartment: {
         type: String,
         // required: [true, "Sub Department is required"],
