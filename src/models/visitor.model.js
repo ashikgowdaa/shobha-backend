@@ -40,7 +40,7 @@ const visitor = new Schema({
     },
     status: {
         type: String,
-        enum: ["pending", "approved", "rejected"],
+        enum: ["pending", "approved", "rejected" , "checkout"],
     },
     department: {
         type: String,

@@ -49,8 +49,8 @@ export const visitorOverview = asyncHandler(async (req, res) => {
     pendingCount,
     approvedCount,
     rejectedCount,
-    visitorPerDay, 
-    purposeCount,  
+    visitorPerDay,
+    purposeCount,
   });
 });
 
@@ -176,8 +176,8 @@ export const visitorReportStatus = asyncHandler(async (req, res) => {
   const pageSize = parseInt(req.query.pageSize) || 5;
 
   const skip = (page - 1) * pageSize;
-  const totalVisitors = await Visitor.countDocuments({ status: { $ne: "pending" } });
-  const visitors = await Visitor.find({ status: { $ne: "pending" } })
+  const totalVisitors = await Visitor.countDocuments({ status: { $nin: ["pending", "checkout"] } });
+  const visitors = await Visitor.find({ status: { $nin: ["pending", "checkout"] } })
     .sort({ createdAt: -1 })
     .skip(skip)
     .limit(pageSize);
@@ -195,13 +195,20 @@ export const visitorReportStatus = asyncHandler(async (req, res) => {
 export const updateVisitor = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const {
+    visitorName,
+    phoneNumber,
+    email,
+    numberOfAccompanyingVisitors,
     visitorType,
     visitorAddressOrCompany,
     purposeOfVisit,
     whomToMeet,
-    status,
+    badgeNumber,
     department,
+    status,
     subDepartment,
+    checkInTime,
+    checkOutTime,
     purposeOfVisitOther,
     departmentOther,
     visitorTypeOther,
@@ -210,13 +217,20 @@ export const updateVisitor = asyncHandler(async (req, res) => {
   const updatedVisitor = await Visitor.findByIdAndUpdate(
     id,
     {
+      visitorName,
+      phoneNumber,
+      email,
+      numberOfAccompanyingVisitors,
       visitorType,
       visitorAddressOrCompany,
       purposeOfVisit,
       whomToMeet,
-      status,
+      badgeNumber,
       department,
+      status,
       subDepartment,
+      checkInTime,
+      checkOutTime,
       purposeOfVisitOther,
       departmentOther,
       visitorTypeOther,
@@ -228,3 +242,108 @@ export const updateVisitor = asyncHandler(async (req, res) => {
     visitor: updatedVisitor,
   });
 });
+
+
+export const getCheckoutData = asyncHandler(async (req, res) => {
+  const page = parseInt(req.query.page) || 1;
+  const pageSize = parseInt(req.query.pageSize) || 5;
+  const skip = (page - 1) * pageSize;
+
+  // Filter: pending status AND no checkouttime
+  const filter = {
+    status: { $ne: "checkout" },
+    $or: [
+      { checkOutTime: { $exists: false } },
+      { checkOutTime: null }
+    ]
+  };
+
+  // Count total
+  const totalVisitors = await Visitor.countDocuments(filter);
+
+  // Fetch paginated results
+  const visitorsWithoutCheckout = await Visitor.find(filter)
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(pageSize);
+
+  res.status(200).json({
+    success: true,
+    page,
+    pageSize,
+    totalVisitors,
+    totalPages: Math.ceil(totalVisitors / pageSize),
+    data: visitorsWithoutCheckout
+  });
+});
+
+
+
+export const updateVisitorStatus = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const {
+    status,
+    checkOutTime
+  } = req.body;
+
+  const updatedVisitor = await Visitor.findByIdAndUpdate(
+    id,
+    {
+      status,
+      checkOutTime
+    },
+    { new: true }
+  );
+  res.status(201).json({
+    message: "Visitor Updated Successfully",
+    visitor: updatedVisitor,
+  });
+});
+
+export const searchData = asyncHandler(async (req, res) => {
+  const search = req.query.search?.trim() || "";
+  const page = parseInt(req.query.page) || 1;
+  const pageSize = parseInt(req.query.pageSize) || 5;
+  const skip = (page - 1) * pageSize;
+
+  const filter = {
+    status: { $ne: "checkout" },
+    $or: [
+      { checkOutTime: { $exists: false } },
+      { checkOutTime: null }
+    ]
+  };
+
+  if (search) {
+    const regex = new RegExp(search, "i");
+    filter.$and = [
+      {
+        $or: [
+          { visitorName: regex },
+          { phoneNumber: regex },
+          { email: regex }
+        ]
+      }
+    ];
+  }
+
+  // Count total matching visitors
+  const totalVisitors = await Visitor.countDocuments(filter);
+
+  // Fetch paginated results
+  const visitors = await Visitor.find(filter)
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(pageSize);
+
+  res.status(200).json({
+    success: true,
+    page,
+    pageSize,
+    totalVisitors,
+    totalPages: Math.ceil(totalVisitors / pageSize),
+    data: visitors
+  });
+});
+
+
