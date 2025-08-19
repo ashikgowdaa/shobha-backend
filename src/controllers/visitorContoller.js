@@ -3,17 +3,46 @@ import asyncHandler from "../utils/aynchhandler.js";
 
 
 export const visitorOverview = asyncHandler(async (req, res) => {
-  const totalVisitors = await Visitor.countDocuments();
-  const pendingCount = await Visitor.countDocuments({ status: "pending" });
-  const approvedCount = await Visitor.countDocuments({ status: "approved" });
-  const rejectedCount = await Visitor.countDocuments({ status: "rejected" });
+  const { from , to } = req.query; // use query params, not req.params()
+
+  // If from & to exist, build filter, otherwise no filter
+  let dateFilter = {};
+  if (from && to) {
+    const fromDate = new Date(from);
+    fromDate.setHours(0, 0, 0, 0); // Start of the day
+
+    const toDate = new Date(to);
+    toDate.setHours(23, 59, 59, 999); // End of the day
+
+    dateFilter = {
+      createdAt: {
+        $gte: fromDate,
+        $lte: toDate,
+      },
+    };
+  }
+
+
+
+  const totalVisitors = await Visitor.countDocuments(dateFilter);
+  const pendingCount = await Visitor.countDocuments({ status: "pending", ...dateFilter });
+  const approvedCount = await Visitor.countDocuments({ status: "approved", ...dateFilter });
+  const rejectedCount = await Visitor.countDocuments({ status: "rejected", ...dateFilter });
+  const checkoutCount = await Visitor.countDocuments({ status: "checkout", ...dateFilter });
+
+  const visitorInside = pendingCount + approvedCount
+  const last7Days = new Date();
+  last7Days.setDate(last7Days.getDate() - 7);
 
   const visitorPerDay = await Visitor.aggregate([
     {
+      $match: {
+        createdAt: { $gte: last7Days },
+      },
+    },
+    {
       $group: {
-        _id: {
-          $dateToString: { format: "%Y-%m-%d", date: "$createdAt" },
-        },
+        _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
         count: { $sum: 1 },
       },
     },
@@ -27,7 +56,13 @@ export const visitorOverview = asyncHandler(async (req, res) => {
     },
   ]);
 
+  // Purpose count (last 7 days only)
   const purposeCount = await Visitor.aggregate([
+    {
+      $match: {
+        createdAt: { $gte: last7Days },
+      },
+    },
     {
       $group: {
         _id: "$purposeOfVisit",
@@ -49,10 +84,13 @@ export const visitorOverview = asyncHandler(async (req, res) => {
     pendingCount,
     approvedCount,
     rejectedCount,
+    checkoutCount,
+    visitorInside,
     visitorPerDay,
     purposeCount,
   });
 });
+
 
 export const createVisitor = asyncHandler(async (req, res) => {
   const {
@@ -120,7 +158,7 @@ export const createVisitor = asyncHandler(async (req, res) => {
 export const visitorReport = asyncHandler(async (req, res) => {
   const page = parseInt(req.query.page) || 1;
   const pageSize = parseInt(req.query.pageSize) || 5;
-  const { fromDate, toDate } = req.query;
+  const { fromDate, toDate , search } = req.query;
 
   const skip = (page - 1) * pageSize;
 
@@ -131,6 +169,23 @@ export const visitorReport = asyncHandler(async (req, res) => {
       $gte: new Date(fromDate), // start of range
       $lte: new Date(toDate + "T23:59:59.999Z") // end of range inclusive
     };
+  }
+
+  if (search) {
+    const regex = new RegExp(search, "i");
+    filter.$and = [
+      {
+        $or: [
+          { visitorName: regex },
+          { phoneNumber: regex },
+          { email: regex },
+          { department: regex },
+          { whomToMeet: regex },
+          { badgeNumber: regex }
+
+        ]
+      }
+    ];
   }
 
   const totalVisitors = await Visitor.countDocuments(filter);
@@ -245,18 +300,33 @@ export const updateVisitor = asyncHandler(async (req, res) => {
 
 
 export const getCheckoutData = asyncHandler(async (req, res) => {
+  const { from, to } = req.query; // use query params, not req.params()
   const page = parseInt(req.query.page) || 1;
   const pageSize = parseInt(req.query.pageSize) || 5;
   const skip = (page - 1) * pageSize;
+  let dateFilter = {};
+  if (from && to) {
+    const fromDate = new Date(from);
+    fromDate.setHours(0, 0, 0, 0); // Start of the day
+    const toDate = new Date(to);
+    toDate.setHours(23, 59, 59, 999); // End of the day
 
-  // Filter: pending status AND no checkouttime
+    dateFilter = {
+      createdAt: {
+        $gte: fromDate,
+        $lte: toDate,
+      },
+    };
+  }
   const filter = {
-    status: { $ne: "checkout" },
-    $or: [
-      { checkOutTime: { $exists: false } },
-      { checkOutTime: null }
-    ]
+    // status: { $ne: "checkout" },
+    // $or: [
+    //   { checkOutTime: { $exists: false } },
+    //   { checkOutTime: null }
+    // ],
+    ...dateFilter,
   };
+
 
   // Count total
   const totalVisitors = await Visitor.countDocuments(filter);
@@ -305,13 +375,23 @@ export const searchData = asyncHandler(async (req, res) => {
   const page = parseInt(req.query.page) || 1;
   const pageSize = parseInt(req.query.pageSize) || 5;
   const skip = (page - 1) * pageSize;
+  const { from, to } = req.query;
+  let dateFilter = {};
+  if (from && to) {
+    const fromDate = new Date(from);
+    fromDate.setHours(0, 0, 0, 0); // Start of the day
+    const toDate = new Date(to);
+    toDate.setHours(23, 59, 59, 999); // End of the day
 
+    dateFilter = {
+      createdAt: {
+        $gte: fromDate,
+        $lte: toDate,
+      },
+    };
+  }
   const filter = {
-    status: { $ne: "checkout" },
-    $or: [
-      { checkOutTime: { $exists: false } },
-      { checkOutTime: null }
-    ]
+    ...dateFilter
   };
 
   if (search) {
@@ -321,7 +401,10 @@ export const searchData = asyncHandler(async (req, res) => {
         $or: [
           { visitorName: regex },
           { phoneNumber: regex },
-          { email: regex }
+          { email: regex },
+          { department: regex },
+          { whomToMeet: regex },
+          { badgeNumber: regex }
         ]
       }
     ];
