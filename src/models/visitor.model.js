@@ -7,7 +7,7 @@ const visitor = new Schema({
     },
     phoneNumber: {
         type: String,
-        required: [true, "Phone Number is required"],
+        // required: [true, "Phone Number is required"],
     },
     email: {
         type: String,
