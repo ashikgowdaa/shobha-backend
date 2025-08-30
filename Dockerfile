@@ -10,4 +10,4 @@ COPY ./frontend/dist ./frontend/dist
 COPY .env .env
 
 EXPOSE 8005
-CMD ["node", "src/server.js"]
+CMD ["node", "src/server.js"]   
